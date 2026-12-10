@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import './WhatsApp.css'
 
 export default function WhatsApp() {
-  const phone = '919876543210'
+  const phone = '919898194788'
   const msg = encodeURIComponent("Hi Zenovate! I'd like to discuss a project.")
   const href = `https://wa.me/${phone}?text=${msg}`
 

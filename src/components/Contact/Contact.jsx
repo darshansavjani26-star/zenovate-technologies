@@ -507,7 +507,16 @@ export default function Contact() {
                 <option>E-commerce Development</option>
                 <option>UI/UX Design</option>
                 <option>Custom Software</option>
+                <option>Custom CRM</option>
                 <option>SaaS Solutions</option>
+                <option>Digital Marketing</option>
+                <option>Logo &amp; Branding</option>
+                <option>Website Redesign</option>
+                <option>Maintenance &amp; Support</option>
+                <option>API Integration</option>
+                <option>Hosting &amp; Domain</option>
+                <option>Business Automation</option>
+                <option>Other (Tell us in message)</option>
               </select>
             </div>
 

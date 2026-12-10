@@ -7,7 +7,7 @@ import { gsap } from 'gsap'
 import {
   ArrowRight,
   Check,
-  Sparkles,
+  Snowflake,
   Star,
 } from 'lucide-react'
 
@@ -56,18 +56,20 @@ function ParticleField() {
 
 
 /* =========================================================
-   DIWALI SPARKLES
+   FALLING SNOW
 ========================================================= */
 
-const DIWALI_SPARKLES = Array.from(
-  { length: 22 },
+const SNOW_FLAKES = Array.from(
+  { length: 46 },
   (_, i) => ({
     id: i,
     left: Math.random() * 100,
-    top: Math.random() * 100,
-    delay: Math.random() * 4,
-    duration: 2.5 + Math.random() * 2,
-    size: 5 + Math.random() * 5,
+    size: 3 + Math.random() * 4,
+    opacity: 0.35 + Math.random() * 0.5,
+    duration: 9 + Math.random() * 9,
+    delay: -Math.random() * 18,
+    sway: Math.round(-40 + Math.random() * 80),
+    rest: Math.round(40 + Math.random() * 560),
   })
 )
 
@@ -85,22 +87,93 @@ const offerHighlights = [
 
 
 /* =========================================================
-   RANGOLI PETALS
+   SNOWFLAKE GEOMETRY
 ========================================================= */
 
-const OUTER_PETALS = Array.from(
-  { length: 12 },
-  (_, i) => i * 30
-)
+const CX = 240
+const CY = 240
 
-const INNER_PETALS = Array.from(
-  { length: 12 },
-  (_, i) => ({
-    rotate: 15 + i * 30,
-    fill: i % 2 === 0 ? '#5a8e54' : '#d4b06a',
-    opacity: i % 2 === 0 ? 0.3 : 0.5,
-  })
-)
+// 6 arms of the snowflake
+const ARMS = Array.from({ length: 6 }, (_, i) => i * 60)
+
+// side branches on each arm: [position along arm, branch length]
+const BRANCHES = [
+  [0.35, 0.2],
+  [0.58, 0.17],
+  [0.8, 0.12],
+]
+
+// outer ring of 24 dots
+const RING_DOTS = Array.from({ length: 24 }, (_, i) => {
+  const a = (i * Math.PI) / 12
+  return {
+    x: (CX + 200 * Math.cos(a)).toFixed(1),
+    y: (CY + 200 * Math.sin(a)).toFixed(1),
+    big: i % 2 === 0,
+  }
+})
+
+// centre hexagon
+const HEX_POINTS = Array.from({ length: 6 }, (_, k) => {
+  const a = -Math.PI / 2 + (k * Math.PI) / 3
+  return `${(CX + 42 * Math.cos(a)).toFixed(1)},${(CY + 42 * Math.sin(a)).toFixed(1)}`
+}).join(' ')
+
+// 6-point star in the centre
+function starPoints(cx, cy, outer, inner, n) {
+  const pts = []
+  for (let i = 0; i < n * 2; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / n
+    const r = i % 2 ? inner : outer
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`)
+  }
+  return pts.join(' ')
+}
+
+const CENTRE_STAR = starPoints(CX, CY, 24, 10, 6)
+
+
+function SnowflakeArms({ length, color, width }) {
+  return (
+    <g
+      stroke={color}
+      strokeWidth={width}
+      strokeLinecap="round"
+      fill="none"
+    >
+      {ARMS.map((rotate) => (
+        <g
+          key={rotate}
+          transform={`rotate(${rotate} ${CX} ${CY})`}
+        >
+          <line
+            x1={CX}
+            y1={CY}
+            x2={CX}
+            y2={CY - length}
+          />
+
+          {BRANCHES.map(([pos, len]) => {
+            const y = CY - length * pos
+            const l = length * len * 0.7
+            return (
+              <g key={pos}>
+                <line x1={CX} y1={y} x2={CX - l} y2={y - l} />
+                <line x1={CX} y1={y} x2={CX + l} y2={y - l} />
+              </g>
+            )
+          })}
+
+          <polygon
+            points={`${CX},${CY - length - 10} ${CX + 6},${CY - length} ${CX},${CY - length + 10} ${CX - 6},${CY - length}`}
+            fill={color}
+            stroke="none"
+          />
+        </g>
+      ))}
+    </g>
+  )
+}
 
 
 /* =========================================================
@@ -138,7 +211,6 @@ const CSS = `
 
   .hero {
     position: relative;
-
     min-height: 100vh;
 
     background:
@@ -155,15 +227,10 @@ const CSS = `
       var(--sage);
 
     display: grid;
-
     grid-template-columns: 1.05fr 0.95fr;
-
     align-items: center;
-
     overflow: hidden;
-
     padding: 110px 56px 90px;
-
     gap: 70px;
   }
 
@@ -174,117 +241,60 @@ const CSS = `
 
   .hero__canvas {
     position: absolute;
-
     inset: 0;
-
     z-index: 0;
-
     opacity: 0.35;
-
     pointer-events: none;
   }
 
 
   /* =====================================================
-     GOLD SPARKLES
+     FALLING SNOW
   ===================================================== */
 
-  .hero__sparkles {
+  .hero__snow {
     position: absolute;
-
     inset: 0;
-
     z-index: 1;
-
     overflow: hidden;
-
     pointer-events: none;
   }
 
 
-  .hero__sparkle {
+  .hero__flake {
     position: absolute;
+    top: -12px;
 
-    width: var(--sparkle-size);
-    height: var(--sparkle-size);
+    width: var(--flake-size);
+    height: var(--flake-size);
 
-    opacity: 0;
+    border-radius: 50%;
 
-    color: var(--gold);
+    background: var(--green3);
+
+    opacity: var(--flake-opacity);
 
     animation:
-      diwaliSparkle
-      var(--sparkle-duration)
-      ease-in-out
-      var(--sparkle-delay)
+      snowFall
+      var(--flake-duration)
+      linear
+      var(--flake-delay)
       infinite;
   }
 
 
-  .hero__sparkle::before,
-  .hero__sparkle::after {
-    content: '';
-
-    position: absolute;
-
-    left: 50%;
-    top: 50%;
-
-    background: currentColor;
-
-    border-radius: 50%;
-
-    transform: translate(-50%, -50%);
-  }
-
-
-  .hero__sparkle::before {
-    width: 100%;
-    height: 20%;
-  }
-
-
-  .hero__sparkle::after {
-    width: 20%;
-    height: 100%;
-  }
-
-
-  @keyframes diwaliSparkle {
+  @keyframes snowFall {
 
     0% {
-      opacity: 0;
-
-      transform:
-        translateY(12px)
-        scale(0.5)
-        rotate(0deg);
-    }
-
-    30% {
-      opacity: 0.5;
+      transform: translate3d(0, -20px, 0);
     }
 
     50% {
-      opacity: 0.9;
-
-      transform:
-        translateY(-8px)
-        scale(1)
-        rotate(45deg);
-    }
-
-    80% {
-      opacity: 0.4;
+      transform: translate3d(var(--flake-sway), 50vh, 0);
     }
 
     100% {
-      opacity: 0;
-
-      transform:
-        translateY(-22px)
-        scale(0.5)
-        rotate(90deg);
+      transform: translate3d(0, 110vh, 0);
     }
   }
 
@@ -295,9 +305,7 @@ const CSS = `
 
   .hero__content {
     position: relative;
-
     z-index: 3;
-
     max-width: 620px;
   }
 
@@ -308,25 +316,18 @@ const CSS = `
 
   .hero__badge {
     display: inline-flex;
-
     align-items: center;
-
     gap: 8px;
 
     border: 1px solid var(--gold);
-
     background: rgba(212,176,106,0.14);
 
     padding: 7px 16px;
 
     font-family: 'Jost', sans-serif;
-
     font-weight: 400;
-
     font-size: 10px;
-
     letter-spacing: 0.3em;
-
     text-transform: uppercase;
 
     color: var(--gold-text);
@@ -338,9 +339,7 @@ const CSS = `
   .hero__badge-dot {
     width: 6px;
     height: 6px;
-
     border-radius: 50%;
-
     background: var(--gold2);
 
     animation:
@@ -379,7 +378,6 @@ const CSS = `
       clamp(46px, 6vw, 82px);
 
     line-height: 1.03;
-
     letter-spacing: 0.01em;
 
     color: var(--ink);
@@ -387,7 +385,6 @@ const CSS = `
     margin: 0 0 18px;
 
     display: flex;
-
     flex-direction: column;
 
     text-wrap: balance;
@@ -396,16 +393,13 @@ const CSS = `
 
   .hero__word {
     font-style: italic;
-
     font-weight: 500;
-
     color: var(--green2);
   }
 
 
   .hero__gold-word {
     color: var(--gold2);
-
     font-style: italic;
   }
 
@@ -416,34 +410,22 @@ const CSS = `
 
   .hero__subtitle {
     font-family: 'Jost', sans-serif;
-
     font-weight: 400;
-
     font-size: 16px;
-
     letter-spacing: 0.03em;
-
     color: var(--green);
-
     margin: 0 0 14px;
   }
 
 
   .hero__sub {
     font-family: 'Jost', sans-serif;
-
     font-weight: 300;
-
     font-size: 14px;
-
     letter-spacing: 0.04em;
-
     line-height: 1.9;
-
     color: var(--muted);
-
     max-width: 470px;
-
     margin: 0 0 32px;
   }
 
@@ -454,46 +436,33 @@ const CSS = `
 
   .hero__cta {
     display: flex;
-
     flex-wrap: wrap;
-
     align-items: center;
-
     gap: 14px;
-
     margin-bottom: 40px;
   }
 
 
   .hero__btn-main {
     display: inline-flex;
-
     align-items: center;
-
     gap: 10px;
 
     min-height: 48px;
 
     font-family: 'Jost', sans-serif;
-
     font-weight: 500;
-
     font-size: 11px;
-
     letter-spacing: 0.24em;
-
     text-transform: uppercase;
 
     color: var(--sage);
-
     background: var(--green);
 
     border: none;
-
     padding: 0 30px;
 
     cursor: pointer;
-
     text-decoration: none;
 
     transition:
@@ -505,9 +474,7 @@ const CSS = `
 
   .hero__btn-main:hover {
     background: var(--ink);
-
     transform: translateY(-2px);
-
     box-shadow:
       0 14px 28px
       rgba(30,58,26,0.18);
@@ -516,33 +483,24 @@ const CSS = `
 
   .hero__btn-ghost {
     display: inline-flex;
-
     align-items: center;
-
     gap: 8px;
 
     min-height: 48px;
 
     font-family: 'Jost', sans-serif;
-
     font-weight: 400;
-
     font-size: 11px;
-
     letter-spacing: 0.24em;
-
     text-transform: uppercase;
 
     color: var(--green);
-
     background: transparent;
 
     border: 1px solid var(--green3);
-
     padding: 0 30px;
 
     cursor: pointer;
-
     text-decoration: none;
 
     transition:
@@ -554,9 +512,7 @@ const CSS = `
 
   .hero__btn-ghost:hover {
     background: var(--green3);
-
     color: var(--ink);
-
     transform: translateY(-2px);
   }
 
@@ -564,7 +520,6 @@ const CSS = `
   .hero__btn-main:focus-visible,
   .hero__btn-ghost:focus-visible {
     outline: 2px solid var(--green);
-
     outline-offset: 3px;
   }
 
@@ -575,14 +530,10 @@ const CSS = `
 
   .hero__highlights {
     display: grid;
-
     grid-template-columns:
       repeat(auto-fit, minmax(230px, 1fr));
-
     gap: 12px 24px;
-
     padding-top: 24px;
-
     border-top:
       1px solid
       rgba(184,138,59,0.45);
@@ -591,17 +542,12 @@ const CSS = `
 
   .hero__highlight-item {
     display: flex;
-
     align-items: center;
-
     gap: 12px;
 
     font-family: 'Jost', sans-serif;
-
     font-weight: 400;
-
     font-size: 13px;
-
     letter-spacing: 0.04em;
 
     color: var(--ink);
@@ -610,7 +556,6 @@ const CSS = `
 
   .hero__highlight-check {
     display: grid;
-
     place-items: center;
 
     width: 20px;
@@ -619,7 +564,6 @@ const CSS = `
     border-radius: 50%;
 
     background: rgba(90,142,84,0.16);
-
     color: var(--green);
 
     flex-shrink: 0;
@@ -632,11 +576,8 @@ const CSS = `
 
   .hero__visual-wrap {
     position: relative;
-
     z-index: 3;
-
     display: flex;
-
     justify-content: center;
   }
 
@@ -645,7 +586,6 @@ const CSS = `
     position: relative;
 
     width: 100%;
-
     max-width: 440px;
 
     aspect-ratio: 440 / 560;
@@ -674,46 +614,39 @@ const CSS = `
 
   .arch__art {
     position: absolute;
-
     left: 0;
     right: 0;
     top: 17%;
-
     width: 100%;
     height: auto;
-
     display: block;
   }
 
 
   .arch__label {
     position: absolute;
-
     left: 0;
     right: 0;
     top: 11%;
 
+    z-index: 5;
+
     text-align: center;
 
     font-family: 'Jost', sans-serif;
-
     font-size: 10px;
-
     letter-spacing: 0.34em;
-
     text-transform: uppercase;
 
     color: var(--gold-text);
   }
 
 
-  /* Rangoli motion */
+  /* Snowflake motion */
 
   .arch__spin {
     transform-box: fill-box;
-
     transform-origin: center;
-
     animation: archSpin 90s linear infinite;
   }
 
@@ -732,36 +665,6 @@ const CSS = `
 
     to {
       transform: rotate(360deg);
-    }
-  }
-
-
-  .arch__flame {
-    transform-box: fill-box;
-
-    transform-origin: 50% 100%;
-
-    animation:
-      flameFlicker
-      1.8s
-      ease-in-out
-      infinite;
-  }
-
-
-  @keyframes flameFlicker {
-
-    0%,
-    100% {
-      transform: rotate(2deg) scaleY(1);
-    }
-
-    35% {
-      transform: rotate(-3deg) scaleY(1.07);
-    }
-
-    70% {
-      transform: rotate(3deg) scaleY(0.96);
     }
   }
 
@@ -788,17 +691,20 @@ const CSS = `
   }
 
 
-  /* Lanterns */
+  /* Hanging stars */
 
-  .arch__lantern {
+  .arch__star {
     position: absolute;
-
     top: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 
     transform-origin: 50% 0;
 
     animation:
-      lanternSwing
+      starSwing
       5s
       ease-in-out
       infinite;
@@ -807,65 +713,57 @@ const CSS = `
   }
 
 
-  .arch__lantern::before {
+  .arch__star::before {
     content: '';
 
     display: block;
 
     width: 1px;
-
     height: var(--string);
-
-    margin: 0 auto;
 
     background: rgba(184,138,59,0.6);
   }
 
 
-  .arch__lantern span {
+  .arch__star span {
     display: block;
 
-    width: var(--w);
-    height: var(--h);
+    width: var(--size);
+    height: var(--size);
 
-    border: 1px solid var(--gold2);
+    background: var(--color);
 
-    background:
-      linear-gradient(
-        180deg,
-        rgba(255,225,150,0.95),
-        var(--tail)
-      );
+    clip-path: polygon(
+      50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%,
+      50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%
+    );
 
-    box-shadow:
-      0 0 20px
-      rgba(212,176,106,0.55);
+    filter:
+      drop-shadow(0 0 8px rgba(212,176,106,0.55));
   }
 
 
-  .arch__lantern--one {
-    left: 24%;
+  .arch__star--one {
+    left: 16%;
 
-    --string: 54px;
-    --w: 22px;
-    --h: 30px;
-    --tail: rgba(212,176,106,0.3);
+    --string: 76px;
+    --size: 20px;
+    --color: var(--gold2);
   }
 
 
-  .arch__lantern--two {
-    right: 22%;
+  .arch__star--two {
+    right: 18%;
 
-    --string: 84px;
-    --w: 18px;
-    --h: 25px;
-    --tail: rgba(138,184,122,0.4);
+    --string: 96px;
+    --size: 17px;
+    --color: var(--green2);
 
     animation-delay: -2s;
   }
 
 
-  @keyframes lanternSwing {
+  @keyframes starSwing {
 
     0%,
     100% {
@@ -882,7 +780,6 @@ const CSS = `
 
   .arch__offer {
     position: absolute;
-
     left: 0;
     right: 0;
     bottom: 0;
@@ -890,11 +787,8 @@ const CSS = `
     z-index: 8;
 
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
     gap: 12px;
 
     padding: 18px 24px;
@@ -909,15 +803,10 @@ const CSS = `
 
   .arch__offer span {
     font-family: 'Jost', sans-serif;
-
     font-weight: 500;
-
     font-size: 10px;
-
     letter-spacing: 0.24em;
-
     text-transform: uppercase;
-
     color: var(--green);
   }
 
@@ -935,12 +824,10 @@ const CSS = `
 
     .hero {
       grid-template-columns: 1fr;
-
       padding:
         95px
         24px
         80px;
-
       gap: 56px;
     }
   }
@@ -958,7 +845,6 @@ const CSS = `
 
     .hero__cta {
       flex-direction: column;
-
       align-items: flex-start;
     }
 
@@ -971,17 +857,16 @@ const CSS = `
 
   @media (prefers-reduced-motion: reduce) {
 
-    .hero__sparkle,
+    .hero__flake,
     .hero__badge-dot,
     .arch__spin,
-    .arch__flame,
     .arch__halo,
-    .arch__lantern {
+    .arch__star {
       animation: none;
     }
 
-    .hero__sparkle {
-      opacity: 0.6;
+    .hero__flake {
+      transform: translateY(var(--flake-rest));
     }
   }
 `
@@ -1132,32 +1017,40 @@ export default function Hero() {
 
 
         {/* =================================================
-            DIWALI SPARKLES
+            FALLING SNOW
         ================================================= */}
 
         <div
-          className="hero__sparkles"
+          className="hero__snow"
           aria-hidden="true"
         >
 
-          {DIWALI_SPARKLES.map((sparkle) => (
+          {SNOW_FLAKES.map((flake) => (
 
             <span
-              key={sparkle.id}
-              className="hero__sparkle"
+              key={flake.id}
+              className="hero__flake"
 
               style={{
-                left: `${sparkle.left}%`,
-                top: `${sparkle.top}%`,
+                left: `${flake.left}%`,
 
-                '--sparkle-size':
-                  `${sparkle.size}px`,
+                '--flake-size':
+                  `${flake.size}px`,
 
-                '--sparkle-duration':
-                  `${sparkle.duration}s`,
+                '--flake-opacity':
+                  flake.opacity,
 
-                '--sparkle-delay':
-                  `${sparkle.delay}s`,
+                '--flake-duration':
+                  `${flake.duration}s`,
+
+                '--flake-delay':
+                  `${flake.delay}s`,
+
+                '--flake-sway':
+                  `${flake.sway}px`,
+
+                '--flake-rest':
+                  `${flake.rest}px`,
               }}
             />
 
@@ -1182,9 +1075,9 @@ export default function Hero() {
 
             <span className="hero__badge-dot" />
 
-            <Sparkles size={11} />
+            <Snowflake size={11} />
 
-            Diwali Special Offer
+            Christmas Special Offer
 
           </div>
 
@@ -1205,7 +1098,7 @@ export default function Hero() {
               Shine This
 
               <span className="hero__gold-word">
-                {' '}Diwali
+                {' '}Christmas
               </span>
 
             </span>
@@ -1220,7 +1113,7 @@ export default function Hero() {
             ref={subtitleRef}
           >
             Launch Your Business Website
-            This Diwali
+            This Christmas
           </p>
 
 
@@ -1306,7 +1199,7 @@ export default function Hero() {
 
         {/* =================================================
             RIGHT SIDE
-            ARCH WITH RANGOLI AND DIYA
+            ARCH WITH SNOWFLAKE
         ================================================= */}
 
         <motion.div
@@ -1332,36 +1225,30 @@ export default function Hero() {
           <div className="arch">
 
 
-            {/* Hanging lanterns */}
+            {/* Hanging stars */}
 
             <div
-              className="
-                arch__lantern
-                arch__lantern--one
-              "
+              className="arch__star arch__star--one"
               aria-hidden="true"
             >
               <span />
             </div>
 
             <div
-              className="
-                arch__lantern
-                arch__lantern--two
-              "
+              className="arch__star arch__star--two"
               aria-hidden="true"
             >
               <span />
             </div>
 
 
-            {/* Rangoli + diya */}
+            {/* Snowflake */}
 
             <svg
               className="arch__art"
               viewBox="0 0 480 480"
               role="img"
-              aria-label="Rangoli pattern around a lit diya"
+              aria-label="Large snowflake with a gold star in the centre"
             >
 
               <defs>
@@ -1375,12 +1262,12 @@ export default function Hero() {
                   <stop
                     offset="0"
                     stopColor="#FFD66E"
-                    stopOpacity="0.8"
+                    stopOpacity="0.7"
                   />
                   <stop
                     offset="0.5"
                     stopColor="#E9B94F"
-                    stopOpacity="0.26"
+                    stopOpacity="0.22"
                   />
                   <stop
                     offset="1"
@@ -1390,37 +1277,25 @@ export default function Hero() {
                 </radialGradient>
 
                 <linearGradient
-                  id="archBowl"
+                  id="archStar"
                   x1="0"
                   y1="0"
                   x2="0"
                   y2="1"
                 >
-                  <stop offset="0" stopColor="#E2BE6B" />
-                  <stop offset="1" stopColor="#A97931" />
-                </linearGradient>
-
-                <linearGradient
-                  id="archFlame"
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop offset="0" stopColor="#FFF8D7" />
-                  <stop offset="0.55" stopColor="#F0C55B" />
-                  <stop offset="1" stopColor="#D98232" />
+                  <stop offset="0" stopColor="#F0D596" />
+                  <stop offset="1" stopColor="#B88A3B" />
                 </linearGradient>
 
               </defs>
 
 
-              {/* Dotted rings */}
+              {/* Dotted outer ring */}
 
               <circle
                 className="arch__spin arch__spin--rev"
-                cx="240"
-                cy="240"
+                cx={CX}
+                cy={CY}
                 r="226"
                 fill="none"
                 stroke="#b88a3b"
@@ -1430,57 +1305,17 @@ export default function Hero() {
                 opacity="0.75"
               />
 
-              <circle
-                cx="240"
-                cy="240"
-                r="208"
-                fill="none"
-                stroke="#b88a3b"
-                strokeWidth="1"
-                opacity="0.35"
-              />
 
+              {/* Ring of dots */}
 
-              {/* Outer petals */}
-
-              <g
-                className="arch__spin"
-                fill="none"
-                stroke="#b88a3b"
-                strokeWidth="1.4"
-                opacity="0.85"
-              >
-                {OUTER_PETALS.map((rotate) => (
-                  <ellipse
-                    key={rotate}
-                    cx="240"
-                    cy="62"
-                    rx="13"
-                    ry="34"
-                    transform={`rotate(${rotate} 240 240)`}
-                  />
-                ))}
-              </g>
-
-
-              {/* Inner petals */}
-
-              <g
-                className="arch__spin arch__spin--rev"
-                stroke="#b88a3b"
-                strokeWidth="1"
-                strokeOpacity="0.65"
-              >
-                {INNER_PETALS.map((petal) => (
-                  <ellipse
-                    key={petal.rotate}
-                    cx="240"
-                    cy="112"
-                    rx="15"
-                    ry="30"
-                    fill={petal.fill}
-                    fillOpacity={petal.opacity}
-                    transform={`rotate(${petal.rotate} 240 240)`}
+              <g className="arch__spin">
+                {RING_DOTS.map((dot, i) => (
+                  <circle
+                    key={i}
+                    cx={dot.x}
+                    cy={dot.y}
+                    r={dot.big ? 3.5 : 2}
+                    fill={dot.big ? '#b88a3b' : '#8ab87a'}
                   />
                 ))}
               </g>
@@ -1489,25 +1324,13 @@ export default function Hero() {
               {/* Centre disc */}
 
               <circle
-                cx="240"
-                cy="240"
-                r="132"
+                cx={CX}
+                cy={CY}
+                r="186"
                 fill="#faf7ed"
                 stroke="#b88a3b"
                 strokeWidth="1"
-                strokeOpacity="0.6"
-              />
-
-              <circle
-                cx="240"
-                cy="240"
-                r="120"
-                fill="none"
-                stroke="#5a8e54"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeDasharray="0.1 9"
-                opacity="0.5"
+                strokeOpacity="0.5"
               />
 
 
@@ -1515,51 +1338,59 @@ export default function Hero() {
 
               <circle
                 className="arch__halo"
-                cx="240"
-                cy="226"
-                r="118"
+                cx={CX}
+                cy={CY}
+                r="110"
                 fill="url(#archGlow)"
               />
 
 
-              {/* Diya */}
+              {/* Back snowflake (light, turns the other way) */}
 
-              <path
-                d="M168 258 C176 306 304 306 312 258 Z"
-                fill="url(#archBowl)"
+              <g
+                className="arch__spin arch__spin--rev"
+                opacity="0.55"
+              >
+                <g transform={`rotate(30 ${CX} ${CY})`}>
+                  <SnowflakeArms
+                    length={120}
+                    color="#8ab87a"
+                    width={2}
+                  />
+                </g>
+              </g>
+
+
+              {/* Main snowflake */}
+
+              <g className="arch__spin">
+                <SnowflakeArms
+                  length={165}
+                  color="#3d6e38"
+                  width={2.6}
+                />
+              </g>
+
+
+              {/* Centre hexagon + star */}
+
+              <polygon
+                points={HEX_POINTS}
+                fill="#faf7ed"
+                stroke="#3d6e38"
+                strokeWidth="2"
               />
 
-              <ellipse
-                cx="240"
-                cy="258"
-                rx="72"
-                ry="12"
-                fill="#FFF0BD"
+              <polygon
+                points={CENTRE_STAR}
+                fill="url(#archStar)"
               />
 
-              <ellipse
-                cx="240"
-                cy="258"
-                rx="52"
-                ry="7"
-                fill="#d4b06a"
-              />
-
-              <path
-                d="M312 258 C330 254 338 246 342 238 C332 240 322 246 312 250 Z"
-                fill="#b8832f"
-              />
-
-              <path
-                className="arch__flame"
-                d="M240 168 C262 200 264 228 240 254 C216 228 218 200 240 168 Z"
-                fill="url(#archFlame)"
-              />
-
-              <path
-                className="arch__flame"
-                d="M240 214 C247 226 247 238 240 250 C233 238 233 226 240 214 Z"
-                fill="#FFFDF0"
+              <circle
+                cx={CX}
+                cy={CY}
+                r="5"
+                fill="#faf7ed"
               />
 
             </svg>
@@ -1568,7 +1399,7 @@ export default function Hero() {
             {/* Label */}
 
             <div className="arch__label">
-              Zenovate · Shubh Diwali
+              Zenovate · Merry Christmas
             </div>
 
 
@@ -1582,7 +1413,7 @@ export default function Hero() {
               />
 
               <span>
-                Special Diwali Website Offer
+                Special Christmas Website Offer
               </span>
 
               <Star
